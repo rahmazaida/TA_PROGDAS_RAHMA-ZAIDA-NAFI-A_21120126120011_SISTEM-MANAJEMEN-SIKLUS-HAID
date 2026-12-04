@@ -7,7 +7,8 @@ import java.util.ArrayList;
 
 public class FormUtama extends JFrame {
 
-    private final String username;
+    private String username;
+    private final ManajemenAkun manajemenAkun = new ManajemenAkun("akun.txt");
     private final PencatatHaid app;
     private int indeksEdit = -1;
 
@@ -22,19 +23,35 @@ public class FormUtama extends JFrame {
     private final JButton btnSimpan = new JButton("Simpan");
     private final JLabel lblJudulForm = new JLabel("Tambah Catatan");
 
+    private final JLabel lblUserFooter = new JLabel();
+
+    private final JTextField txtProfilNama = new JTextField(20);
+    private final JTextField txtProfilUser = new JTextField(20);
+    private final JPasswordField txtProfilPass = new JPasswordField(20);
+    private final JCheckBox chkTampilPassProfil = new JCheckBox("Tampilkan password");
+    private final JButton btnEditProfil = new JButton("Edit Profil");
+    private final JButton btnSimpanProfil = new JButton("Simpan Perubahan");
+    private final JButton btnBatalProfil = new JButton("Batal");
+
     private final DefaultTableModel modelTabel = new DefaultTableModel(
             new Object[]{"No", "Mulai", "Selesai", "Durasi", "Catatan"}, 0) {
         @Override
         public boolean isCellEditable(int baris, int kolom) {
-            return false; // tabel hanya untuk dilihat
+            return false;
         }
     };
     private final JTable tblRiwayat = new JTable(modelTabel);
 
     public FormUtama(String username) {
         this.username = username;
+        try {
+            manajemenAkun.bacaData();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal membaca data akun: " + ex.getMessage());
+        }
+
         this.app = new PencatatHaid(ManajemenAkun.namaFileData(username));
-        setTitle("Menstrual Cycle Tracker - " + username);
+        perbaruiInfoUserUI();
         setSize(1000, 700);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -48,6 +65,7 @@ public class FormUtama extends JFrame {
         panelUtama.add(buatPanelDashboard(), "dashboard");
         panelUtama.add(buatPanelForm(), "form");
         panelUtama.add(buatPanelRiwayat(), "riwayat");
+        panelUtama.add(buatPanelProfil(), "profil");
 
         try {
             app.bacaData();
@@ -56,6 +74,12 @@ public class FormUtama extends JFrame {
         }
         refresh();
         cardLayout.show(panelUtama, "dashboard");
+    }
+
+    private void perbaruiInfoUserUI() {
+        String nama = manajemenAkun.getNama(username);
+        setTitle("Menstrual Cycle Tracker - " + nama);
+        lblUserFooter.setText("Masuk sebagai: " + nama + " (@" + username + ")");
     }
 
     private JPanel buatHeader() {
@@ -76,6 +100,7 @@ public class FormUtama extends JFrame {
         JButton btnDashboard = new JButton("Dashboard");
         JButton btnTambah = new JButton("Tambah Catatan");
         JButton btnRiwayat = new JButton("Riwayat");
+        JButton btnProfil = new JButton("Profil");
 
         btnDashboard.addActionListener(e -> {
             refresh();
@@ -89,10 +114,16 @@ public class FormUtama extends JFrame {
             refresh();
             cardLayout.show(panelUtama, "riwayat");
         });
+        btnProfil.addActionListener(e -> {
+            muatDataProfil();
+            setModeEditProfil(false);
+            cardLayout.show(panelUtama, "profil");
+        });
 
         kotak.add(btnDashboard);
         kotak.add(btnTambah);
         kotak.add(btnRiwayat);
+        kotak.add(btnProfil);
 
         JPanel pembungkus = new JPanel(new BorderLayout());
         pembungkus.add(kotak, BorderLayout.NORTH);
@@ -101,7 +132,6 @@ public class FormUtama extends JFrame {
 
     private JPanel buatFooter() {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JLabel lblUser = new JLabel("Masuk sebagai: " + username);
         JButton btnLogout = new JButton("Logout");
         btnLogout.addActionListener(e -> {
             int jawab = JOptionPane.showConfirmDialog(this, "Logout dari akun ini?",
@@ -119,7 +149,7 @@ public class FormUtama extends JFrame {
                 System.exit(0);
             }
         });
-        p.add(lblUser);
+        p.add(lblUserFooter);
         p.add(btnLogout);
         p.add(btnKeluar);
         return p;
@@ -205,6 +235,98 @@ public class FormUtama extends JFrame {
         btnHapus.addActionListener(e -> aksiHapus());
         btnUndo.addActionListener(e -> aksiUndo());
         return p;
+    }
+
+    private JPanel buatPanelProfil() {
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(8, 8, 8, 8);
+        g.anchor = GridBagConstraints.WEST;
+
+        JLabel judul = new JLabel("Profil Pengguna");
+        judul.setFont(new Font("SansSerif", Font.BOLD, 20));
+        g.gridx = 0; g.gridy = 0; g.gridwidth = 2;
+        p.add(judul, g);
+
+        g.gridwidth = 1;
+        g.gridx = 0; g.gridy = 1;
+        p.add(new JLabel("Nama Lengkap"), g);
+        g.gridx = 1;
+        p.add(txtProfilNama, g);
+
+        g.gridx = 0; g.gridy = 2;
+        p.add(new JLabel("Username"), g);
+        g.gridx = 1;
+        p.add(txtProfilUser, g);
+
+        g.gridx = 0; g.gridy = 3;
+        p.add(new JLabel("Password"), g);
+        g.gridx = 1;
+        p.add(txtProfilPass, g);
+
+        char echoBawaan = txtProfilPass.getEchoChar();
+        chkTampilPassProfil.addActionListener(e ->
+                txtProfilPass.setEchoChar(chkTampilPassProfil.isSelected() ? (char) 0 : echoBawaan));
+        g.gridx = 1; g.gridy = 4;
+        p.add(chkTampilPassProfil, g);
+
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        panelTombol.add(btnEditProfil);
+        panelTombol.add(btnSimpanProfil);
+        panelTombol.add(Box.createHorizontalStrut(8));
+        panelTombol.add(btnBatalProfil);
+        g.gridx = 1; g.gridy = 5;
+        p.add(panelTombol, g);
+
+        btnEditProfil.addActionListener(e -> setModeEditProfil(true));
+        btnBatalProfil.addActionListener(e -> {
+            muatDataProfil();
+            setModeEditProfil(false);
+        });
+        btnSimpanProfil.addActionListener(e -> aksiSimpanProfil());
+
+        muatDataProfil();
+        setModeEditProfil(false);
+        return p;
+    }
+
+    private void muatDataProfil() {
+        txtProfilNama.setText(manajemenAkun.getNama(username));
+        txtProfilUser.setText(username);
+        txtProfilPass.setText(manajemenAkun.getPassword(username));
+        chkTampilPassProfil.setSelected(false);
+        txtProfilPass.setEchoChar('•');
+    }
+
+    private void setModeEditProfil(boolean edit) {
+        txtProfilNama.setEditable(edit);
+        txtProfilUser.setEditable(edit);
+        txtProfilPass.setEditable(edit);
+
+        btnEditProfil.setVisible(!edit);
+        btnSimpanProfil.setVisible(edit);
+        btnBatalProfil.setVisible(edit);
+    }
+
+    private void aksiSimpanProfil() {
+        String namaBaru = txtProfilNama.getText();
+        String userBaru = txtProfilUser.getText();
+        String passBaru = new String(txtProfilPass.getPassword());
+
+        try {
+            String usernameTerbaru = manajemenAkun.updateProfil(username, namaBaru, userBaru, passBaru);
+            this.username = usernameTerbaru;
+            app.setNamaFile(ManajemenAkun.namaFileData(usernameTerbaru));
+            perbaruiInfoUserUI();
+            setModeEditProfil(false);
+            JOptionPane.showMessageDialog(this, "Profil berhasil diperbarui.");
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validasi Profil",
+                    JOptionPane.WARNING_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal menyimpan profil: " + ex.getMessage());
+        }
     }
 
     private void aksiSimpan() {

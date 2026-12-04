@@ -6,13 +6,17 @@ import java.util.Comparator;
 import java.util.Stack;
 
 public class PencatatHaid {
-    private static final int DURASI_MAKS = 15; // batas wajar input, bisa kamu ubah
+    private static final int DURASI_MAKS = 15;
 
     private final ArrayList<CatatanHaid> riwayat = new ArrayList<>();
-    private final Stack<CatatanHaid> tempatSampah = new Stack<>(); // untuk undo hapus
-    private final String namaFile;
+    private final Stack<CatatanHaid> tempatSampah = new Stack<>();
+    private String namaFile;
 
     public PencatatHaid(String namaFile) {
+        this.namaFile = namaFile;
+    }
+
+    public void setNamaFile(String namaFile) {
         this.namaFile = namaFile;
     }
 

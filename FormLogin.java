@@ -11,13 +11,14 @@ public class FormLogin extends JFrame {
     private final JTextField txtUserLogin = new JTextField(16);
     private final JPasswordField txtPassLogin = new JPasswordField(16);
 
+    private final JTextField txtNamaDaftar = new JTextField(16);
     private final JTextField txtUserDaftar = new JTextField(16);
     private final JPasswordField txtPassDaftar = new JPasswordField(16);
     private final JPasswordField txtKonfirmasi = new JPasswordField(16);
 
     public FormLogin() {
         setTitle("Menstrual Cycle Tracker - Masuk");
-        setSize(440, 390);
+        setSize(440, 420);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
@@ -59,13 +60,14 @@ public class FormLogin extends JFrame {
         JPanel p = new JPanel(new GridBagLayout());
         p.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        tambahBaris(p, 0, "Username", txtUserDaftar);
-        tambahBaris(p, 1, "Password", txtPassDaftar);
-        tambahBaris(p, 2, "Konfirmasi password", txtKonfirmasi);
-        tambahBaris(p, 3, "", buatCheckTampil(txtPassDaftar, txtKonfirmasi));
+        tambahBaris(p, 0, "Nama Lengkap", txtNamaDaftar);
+        tambahBaris(p, 1, "Username", txtUserDaftar);
+        tambahBaris(p, 2, "Password", txtPassDaftar);
+        tambahBaris(p, 3, "Konfirmasi password", txtKonfirmasi);
+        tambahBaris(p, 4, "", buatCheckTampil(txtPassDaftar, txtKonfirmasi));
 
         JButton btnDaftar = new JButton("Daftar");
-        tambahBaris(p, 4, "", btnDaftar);
+        tambahBaris(p, 5, "", btnDaftar);
 
         btnDaftar.addActionListener(e -> aksiDaftar());
         txtKonfirmasi.addActionListener(e -> aksiDaftar());
@@ -99,7 +101,7 @@ public class FormLogin extends JFrame {
         String pass = new String(txtPassLogin.getPassword());
 
         if (akun.login(user, pass)) {
-            dispose(); // tutup jendela login
+            dispose();
             new FormUtama(user).setVisible(true);
         } else {
             JOptionPane.showMessageDialog(this, "Username atau password salah.",
@@ -109,14 +111,16 @@ public class FormLogin extends JFrame {
     }
 
     private void aksiDaftar() {
+        String nama = txtNamaDaftar.getText();
         String user = ManajemenAkun.normalisasi(txtUserDaftar.getText());
         String pass = new String(txtPassDaftar.getPassword());
         String konfirmasi = new String(txtKonfirmasi.getPassword());
 
         try {
-            akun.daftar(user, pass, konfirmasi);
+            akun.daftar(nama, user, pass, konfirmasi);
             JOptionPane.showMessageDialog(this, "Akun berhasil dibuat. Silakan login.");
 
+            txtNamaDaftar.setText("");
             txtUserDaftar.setText("");
             txtPassDaftar.setText("");
             txtKonfirmasi.setText("");
